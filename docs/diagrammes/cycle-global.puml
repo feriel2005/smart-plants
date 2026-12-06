@@ -1,0 +1,39 @@
+@startuml
+title Cycle global d'un réveil de l'ESP32 (vue d'ensemble des 4 modules)
+
+|ESP32 (Ons : firmware.ino)|
+start
+:Réveil (deep sleep terminé\nou mise sous tension);
+|Flash (Lina : stockage)|
+:chargerZone()\nréglages ou valeurs par défaut;
+|Réseau (Feriel : reseau)|
+:connecterWiFi() une seule fois;
+:maintenant() via NTP\n(ts = 0 si indisponible);
+|MQTT (Ranim : mqtt_dashboard)|
+if (mqttRecevoirReglages(zone) ?) then (nouveaux réglages)
+  |Flash (Lina : stockage)|
+  :sauverZone(zone);
+else (rien de neuf)
+endif
+|Capteurs (Feriel)|
+:lireCapteurs()\nDHT22 + capteur d'air;
+|Décision (Feriel)|
+:traiterMesure(mesure, zone)\ncumul hors zone, hystérésis;
+if (cumul >= X minutes ?) then (oui)
+  :envoyerTelegram(conseil);
+endif
+|Flash (Lina : stockage)|
+:ajouterHistorique(enregistrement);
+:lireHistorique(tab, 20);
+|MQTT (Ranim : mqtt_dashboard)|
+:mqttPublierMesure(e, horsZone)\n+ TOPIC_ETAT (retained);
+:mqttPublierHistorique(tab, n)\n(retained);
+|Énergie (Ons : energie)|
+:dormir(zone.periodeMin);
+note right
+  Seule la mémoire RTC (compteurs de décision)
+  et la Flash (réglages, historique)
+  survivent au sommeil.
+end note
+stop
+@enduml

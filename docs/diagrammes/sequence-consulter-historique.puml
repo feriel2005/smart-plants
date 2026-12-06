@@ -1,0 +1,37 @@
+@startuml
+title Séquence : consulter l'historique des mesures
+autonumber
+
+actor       "Propriétaire"           as U
+participant "Dashboard\n(navigateur)" as D
+participant "Broker MQTT\nbroker.emqx.io" as B
+participant "ESP32\n(firmware.ino)"  as E
+database    "Flash NVS\n(stockage)"   as F
+
+== À chaque réveil de l'ESP32 (toutes les periodeMin minutes) ==
+E -> F : ajouterHistorique(enregistrement)
+note right of F
+  tampon circulaire de 20 lignes :
+  la plus ancienne est écrasée
+end note
+E -> F : lireHistorique(tab, 20)
+F --> E : n lignes (plus récente en premier)
+E -> B : PUBLISH TOPIC_HISTORIQUE\n[{ts,t,h,air,etat}, ...] (retained)
+B --> E : OK
+E -> E : dormir(periodeMin)
+note over E : deep sleep : l'ESP32 est injoignable
+
+== Plus tard, l'ESP32 dort ==
+U -> D : ouvre la page du dashboard
+D -> B : CONNECT (WebSocket :8083/mqtt)
+D -> B : SUBSCRIBE TOPIC_HISTORIQUE
+B --> D : message retenu : 20 dernières mesures
+D -> D : remplit le tableau\n(lignes ALERTE en rouge)
+D --> U : affiche l'historique daté
+
+alt l'ESP32 se réveille pendant que la page est ouverte
+  E -> B : PUBLISH TOPIC_HISTORIQUE (nouvelle liste)
+  B --> D : mise à jour en direct
+  D --> U : tableau rafraîchi
+end
+@enduml
