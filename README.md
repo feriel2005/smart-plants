@@ -23,8 +23,7 @@ Fichiers PARTAGÉS (modification uniquement par PR + message à l'équipe) : `ty
    puis coller `wokwi/diagram.json` et `wokwi/libraries.txt`.
 4. Lancer la simulation. Dans le moniteur série, taper `35 50 80` dans les 5 s pour forcer T=35 °C, H=50 %, air=80.
 
-Lien du projet Wokwi partagé : _à remplir par Ons_
-
+Lien du projet Wokwi partagé : https://wokwi.com/projects/482654772177036289
 ## Cycle complet
 
 réveil → charger réglages (Lina) → Wi-Fi → nouveaux réglages MQTT (Ranim) → mesure (Feriel) →
