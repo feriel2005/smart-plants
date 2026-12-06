@@ -1,0 +1,37 @@
+@startuml etats-veille-reveil
+title États de l'ESP32 : veille / réveil
+
+[*] --> Demarrage : mise sous tension
+
+state Demarrage : Initialisation série\nnumeroReveil++ (mémoire RTC)
+
+state Eveil {
+  [*] --> ChargementReglages
+  ChargementReglages : chargerZone() depuis la Flash
+  ChargementReglages --> ConnexionWiFi
+  ConnexionWiFi : connecterWiFi() (max ~15 s)
+  ConnexionWiFi --> ReglagesDistants : Wi-Fi OK
+  ConnexionWiFi --> Mesure : échec (mode hors ligne)
+  ReglagesDistants : mqttRecevoirReglages()\nsauverZone() si nouveaux
+  ReglagesDistants --> Mesure
+  Mesure : lireCapteurs()
+  Mesure --> Fin : mesure invalide
+  Mesure --> Decision : mesure valide
+  Decision : traiterMesure()\nTelegram si hors zone > X min
+  Decision --> Historique
+  Historique : ajouterHistorique() en Flash
+  Historique --> Publication : Wi-Fi OK
+  Historique --> Fin : hors ligne
+  Publication : mqttPublierMesure()\nmqttPublierHistorique()
+  Publication --> Fin
+  state Fin <<end>>
+}
+
+Demarrage --> Eveil
+Eveil --> DeepSleep : dormir(periodeMin)\nWi-Fi coupé
+
+state DeepSleep : CPU et radio éteints\nSeule l'horloge RTC reste active\nMémoire RTC conservée
+
+DeepSleep --> Demarrage : timer RTC écoulé\n(setup() repart)
+
+@enduml
