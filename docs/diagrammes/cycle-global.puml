@@ -1,0 +1,49 @@
+@startuml
+title Cycle global d'un réveil de l'ESP32 (vue d'ensemble des 4 modules)
+
+|ESP32 (Ons : firmware.ino)|
+start
+:Réveil (deep sleep terminé\nou mise sous tension);
+|Flash (Lina : stockage)|
+:chargerZone()\nréglages ou valeurs par défaut;
+|Réseau (Feriel : reseau)|
+:connecterWiFi() une seule fois\n(max ~15 s);
+if (Wi-Fi OK ?) then (oui)
+  |MQTT (Ranim : mqtt_dashboard)|
+  if (mqttRecevoirReglages(zone) ?) then (nouveaux réglages)
+    |Flash (Lina : stockage)|
+    :sauverZone(zone);
+  else (rien de neuf)
+  endif
+else (non : mode hors ligne)
+endif
+|Capteurs (Feriel)|
+:lireCapteurs()\nDHT22 + capteur d'air;
+if (mesure valide ?) then (oui)
+  |Décision (Feriel)|
+  :traiterMesure(mesure, zone)\ncumul hors zone, hystérésis;
+  if (cumul >= X minutes\net alerte pas encore envoyée ?) then (oui)
+    :envoyerTelegram(conseil);
+  endif
+  |Réseau (Feriel : reseau)|
+  :ts = maintenant() via NTP\n(0 si hors ligne);
+  |Flash (Lina : stockage)|
+  :ajouterHistorique(enregistrement);
+  if (Wi-Fi OK ?) then (oui)
+    :lireHistorique(tab, 20);
+    |MQTT (Ranim : mqtt_dashboard)|
+    :mqttPublierMesure(e, horsZone)\n+ TOPIC_ETAT (retained);
+    :mqttPublierHistorique(tab, n)\n(retained);
+  else (non)
+  endif
+else (non)
+endif
+|Énergie (Ons : energie)|
+:dormir(zone.periodeMin);
+note right
+  Seule la mémoire RTC (compteurs de décision)
+  et la Flash (réglages, historique)
+  survivent au sommeil.
+end note
+stop
+@enduml
