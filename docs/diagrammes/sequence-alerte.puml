@@ -1,0 +1,41 @@
+@startuml
+title Séquence : alerte (hors zone pendant plus de X minutes)
+autonumber
+
+participant "ESP32\n(firmware.ino)"        as E
+participant "Décision\n(decision.cpp)"      as DEC
+participant "API Telegram\napi.telegram.org" as T
+actor       "Propriétaire\n(téléphone)"     as U
+participant "Broker MQTT\nbroker.emqx.io"   as B
+participant "Dashboard\n(navigateur)"       as D
+
+== À chaque réveil ==
+E -> E : lireCapteurs()
+E -> DEC : traiterMesure(mesure, zone)
+DEC -> DEC : compare à la zone (hystérésis),\ncumule les minutes hors zone (mémoire RTC)
+
+alt cumul >= dureeMin et alerte pas encore envoyée
+  DEC -> T : envoyerTelegram(conseil + T, H, air)\nHTTPS POST sendMessage
+  T --> DEC : HTTP 200
+  T -> U : « ALERTE espace plantes » + conseil
+  note right of DEC : « envoyée » mémorisé seulement\naprès HTTP 200 : sinon on réessaie
+else hors zone depuis moins de X minutes
+  DEC -> DEC : pas de message
+else tout est dans la zone après une alerte
+  DEC -> T : envoyerTelegram("Tout est revenu dans la zone idéale")
+  T -> U : message de retour à la normale
+end
+DEC --> E : horsZone (true / false)
+
+E -> E : ajouterHistorique(enregistrement)\n(etat ALERTE si horsZone)
+
+== Publication (si le Wi-Fi est connecté) ==
+E -> B : PUBLISH TOPIC_MESURE\n{ts, t, h, air, etat} (retained)
+E -> B : PUBLISH TOPIC_ETAT\n"ALERTE" ou "OK" (retained)
+E -> B : PUBLISH TOPIC_HISTORIQUE\n(20 dernières lignes, retained)
+B --> D : mise à jour en direct
+D -> D : cartes en rouge (hors zone),\nlignes ALERTE en rouge dans l'historique
+D --> U : état visible sur la page
+
+E -> E : dormir(periodeMin)
+@enduml

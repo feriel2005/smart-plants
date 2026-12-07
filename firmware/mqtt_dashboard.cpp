@@ -39,13 +39,29 @@ static void surMessage(char* topic, byte* payload, unsigned int longueur) {
   }
 
   // Les champs absents gardent la valeur actuelle (zoneRecue est préremplie avant l'attente).
-  zoneRecue.tMin       = doc["tMin"]       | zoneRecue.tMin;
-  zoneRecue.tMax       = doc["tMax"]       | zoneRecue.tMax;
-  zoneRecue.hMin       = doc["hMin"]       | zoneRecue.hMin;
-  zoneRecue.hMax       = doc["hMax"]       | zoneRecue.hMax;
-  zoneRecue.airMax     = doc["airMax"]     | zoneRecue.airMax;
-  zoneRecue.dureeMin   = doc["dureeMin"]   | zoneRecue.dureeMin;
-  zoneRecue.periodeMin = doc["periodeMin"] | zoneRecue.periodeMin;
+  Zone cand = zoneRecue;
+  cand.tMin       = doc["tMin"]       | cand.tMin;
+  cand.tMax       = doc["tMax"]       | cand.tMax;
+  cand.hMin       = doc["hMin"]       | cand.hMin;
+  cand.hMax       = doc["hMax"]       | cand.hMax;
+  cand.airMax     = doc["airMax"]     | cand.airMax;
+  cand.dureeMin   = doc["dureeMin"]   | cand.dureeMin;
+  cand.periodeMin = doc["periodeMin"] | cand.periodeMin;
+
+  // Le broker est public : n'importe qui peut écrire sur ce topic. On refuse ici les valeurs
+  // absurdes (mêmes limites que zoneValide() dans stockage.cpp) pour ne jamais faire dormir
+  // l'appareil 0 minute en boucle.
+  bool valide = cand.tMin < cand.tMax && cand.hMin < cand.hMax &&
+                cand.tMin >= -20 && cand.tMax <= 60 && cand.hMin >= 0 && cand.hMax <= 100 &&
+                cand.airMax >= 0 && cand.airMax <= 100 &&
+                cand.dureeMin <= 7 * 24 * 60 &&
+                cand.periodeMin >= 1 && cand.periodeMin <= 24 * 60;
+  if (!valide) {
+    Serial.println("[MQTT] reglages refuses (valeurs hors limites)");
+    return;
+  }
+
+  zoneRecue = cand;
   recu = true;
 }
 
@@ -64,7 +80,9 @@ static bool assurerConnexion() {
   mqtt.setSocketTimeout(5);
 
   // Identifiant client unique : le broker public refuse deux clients avec le même id.
-  String id = "plantes-" + String((uint32_t)ESP.getEfuseMac(), HEX);
+  // Dans Wokwi, toutes les ESP32 simulées ont la même adresse MAC : on ajoute une part aléatoire.
+  String id = "plantes-" + String((uint32_t)ESP.getEfuseMac(), HEX) + "-" +
+              String((uint32_t)esp_random() & 0xFFFF, HEX);
 
   for (int essai = 0; essai < 3; essai++) {
     if (mqtt.connect(id.c_str())) {
