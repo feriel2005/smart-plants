@@ -1,0 +1,39 @@
+@startuml
+title Séquence : changer un réglage depuis le dashboard
+autonumber
+
+actor       "Propriétaire"                 as U
+participant "Dashboard\n(navigateur)"      as D
+participant "Broker MQTT\nbroker.emqx.io"  as B
+participant "ESP32\n(firmware.ino)"        as E
+database    "Flash NVS\n(stockage)"        as F
+
+== Le propriétaire modifie la zone (l'ESP32 peut dormir) ==
+U -> D : saisit tMin, tMax, hMin, hMax,\nairMax, dureeMin, periodeMin
+D -> D : verifier(v) : nombres, bornes,\nmin < max
+alt valeurs incorrectes
+  D --> U : message d'erreur, rien n'est envoyé
+else valeurs correctes
+  D -> B : PUBLISH TOPIC_REGLAGES\n{tMin, tMax, hMin, hMax, airMax,\ndureeMin, periodeMin} (retained, QoS 1)
+  B --> D : accusé de réception
+  D --> U : « pris en compte au prochain réveil »
+  note right of B : le broker garde le message\nmême si l'ESP32 dort
+end
+
+== Au réveil suivant de l'ESP32 ==
+E -> F : chargerZone()
+F --> E : zone actuelle
+E -> B : CONNECT puis SUBSCRIBE TOPIC_REGLAGES\n(mqttRecevoirReglages)
+B --> E : message retenu (réglages)
+E -> E : surMessage() : JSON lisible ?\nvaleurs dans les limites ?
+alt valeurs hors limites (broker public)
+  E -> E : [MQTT] réglages refusés,\nzone inchangée
+else valeurs identiques à la zone actuelle
+  E -> E : retourne false : rien à écrire
+else nouveaux réglages valides
+  E -> F : sauverZone(zone)
+  note right of F : écriture seulement si la zone a changé\n(économie de Flash)
+  E -> E : le cycle continue avec la nouvelle zone
+end
+E -> E : dormir(zone.periodeMin)
+@enduml

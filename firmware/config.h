@@ -18,8 +18,8 @@ constexpr int   MARGE_AIR = 5;
 // ---- Nombre de lignes d'historique ----
 #define HISTORIQUE_MAX 20
 
-// ---- Topics MQTT : changer EQUIPE pour un identifiant unique (le broker est partagé) ----
-#define TOPIC_BASE        "insat/rt3/plantes/equipeX"
+// ---- Topics MQTT : identifiant d'équipe unique (le broker est public et partagé) ----
+#define TOPIC_BASE        "insat/rt3/plantes/plantes-rt3-7k2q"
 #define TOPIC_MESURE      TOPIC_BASE "/mesure"        // retained, JSON d'une mesure
 #define TOPIC_HISTORIQUE  TOPIC_BASE "/historique"    // retained, JSON tableau des 20 dernières
 #define TOPIC_REGLAGES    TOPIC_BASE "/reglages"      // retained, JSON de la zone (dashboard -> ESP32)

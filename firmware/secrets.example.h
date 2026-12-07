@@ -8,5 +8,5 @@
 #define BOT_TOKEN  "REMPLACE_PAR_LE_JETON_BOTFATHER"
 #define CHAT_ID    "REMPLACE_PAR_TON_ID_TELEGRAM"
 
-#define MQTT_HOST  "broker.a-remplir-par-ranim"
+#define MQTT_HOST  "broker.emqx.io"
 #define MQTT_PORT  1883
