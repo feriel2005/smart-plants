@@ -10,13 +10,12 @@ décide (alerte si hors zone idéale pendant plus de X minutes), mémorise en Fl
 
 | Qui | Firmware | Diagramme | Compte rendu | **Simulation / tests** |
 |---|---|---|---|---|
-| Feriel | `capteurs`, `decision`, `telegram`, `reseau` | Activités du traitement | Besoins et public cible + **5. Simulation Wokwi : principe et limites** | Scénarios de saisie (`T H A`), tests T2 à T9 (capteurs, décision, Telegram, Wi-Fi) |
-| Lina | `stockage` | Séquence « consulter l'historique » + cycle global | Modélisation (assemble tout) + **ESP-IDF** (à confirmer) + **Modèle IA, partie théorique** (à confirmer) | Tests T10 et T11 (Flash) |
-| Ranim | `mqtt_dashboard` (**.h + .cpp**) + `dashboard/` | Séquences « changer un réglage » et « alerte » | Présentation du device | Tests T12 et T13 (MQTT, réglage à distance) |
-| Ons | `energie`, `firmware.ino` (assemblage) + **mode simulation du sommeil** | États veille / réveil | Consommation + tests et captures | **Propriétaire du projet Wokwi partagé**, test T1 et T14, tests d'intégration, mesure réelle de consommation sur carte |
+| Feriel | `capteurs`, `decision`, `telegram`, `reseau` | Activités du traitement | Besoins et public cible + **5. Simulation Wokwi : principe et limites** | Protocole T2 à T9 (capteurs, décision, Telegram, Wi-Fi), remis à Ons |
+| Lina | `stockage` | Séquence « consulter l'historique » + cycle global | Modélisation (assemble tout) + **ESP-IDF** (à confirmer) + **Modèle IA, partie théorique** (à confirmer) | Scénarios et preuves existantes T10 et T11 (Flash) |
+| Ranim | `mqtt_dashboard` (**.h + .cpp**) + `dashboard/` | Séquences « changer un réglage » et « alerte » | Présentation du device | Scénarios T12 et T13 (MQTT, réglage à distance) |
+| Ons | `energie`, `firmware.ino` (assemblage) + **mode simulation du sommeil** | États veille / réveil | Consommation + tests et captures | **Propriétaire du projet Wokwi partagé**, exécution et collecte des preuves de tous les tests, intégration, mesure réelle de consommation sur carte |
 
-Règle : chacun exécute ses propres tests dans Wokwi et dépose ses captures dans `docs/tests/<module>/`.
-Ons intègre, rejoue le cycle complet et rédige la synthèse.
+Répartition convenue : chaque membre fournit ses modules, documents et scénarios ; Ons centralise l’exécution des tests, les captures dans `docs/tests/<module>/` et la synthèse. Protocole Feriel : [T2 à T9](docs/tests/feriel/README.md).
 
 Fichiers PARTAGÉS (modification uniquement par PR + message à l'équipe) : `types.h`, `config.h`.
 
@@ -28,7 +27,7 @@ Lien du projet Wokwi partagé : https://wokwi.com/projects/482654772177036289 (p
 
 | Fonction | Dans Wokwi |
 |---|---|
-| Lecture capteurs (DHT22, potentiomètre, saisie série), décision, Telegram, Wi-Fi, NTP | Oui |
+| Lecture capteurs (DHT22, potentiomètre, saisie série), décision, Telegram, Wi-Fi, NTP | Testables ; Telegram réel uniquement avec secrets et réseau protégés |
 | Flash (`Preferences`), historique, limite de 20 lignes | Oui, **dans une même exécution** (voir ci-dessous) |
 | MQTT et dashboard | Oui (broker public) |
 | Deep sleep réel, mémoire RTC, cause de réveil | **Non fiable** : le deep sleep se comporte comme un redémarrage |
@@ -59,9 +58,9 @@ Voir `docs/rapport/04-consommation-tests-ons.md` pour la méthode.
 
 1. `git clone <url-du-depot>`
 2. Dans `firmware/` : copier `secrets.example.h` en `secrets.h` et remplir (ce fichier n'est jamais commité).
-3. Wokwi : ouvrir le projet partagé, ou créer un projet ESP32 et importer **tous** les fichiers de `firmware/` (y compris ton `secrets.h`),
-   puis coller `wokwi/diagram.json` et `wokwi/libraries.txt`.
-4. Lancer la simulation. Dans le moniteur série, taper `35 50 80` dans les 5 s pour forcer T=35 °C, H=50 %, air=80.
+3. Wokwi : ouvrir le projet partagé, ou créer un projet ESP32 et importer **tous** les fichiers de `firmware/` (avec un fichier `secrets.h` local contenant uniquement des valeurs fictives en environnement public),
+   puis coller `wokwi/diagram.json` et `wokwi/libraries.txt`. Ne jamais importer de vrais secrets dans un projet ou une passerelle Wokwi publics ; privilégier un environnement privé ou la carte réelle.
+4. Lancer la simulation. Dans le moniteur série, taper `35 50 80` dans les 5 s après l’invite `[SIM]` pour forcer T=35 °C, H=50 %, air=80.
 
 ## Cycle complet
 
@@ -84,15 +83,15 @@ Voir **CONVENTIONS.md** (noms, formats JSON, topics MQTT, workflow Git).
 Dans `firmware/secrets.h` : `MQTT_HOST "broker.emqx.io"` et `MQTT_PORT 1883`.
 Le broker est public : aucune donnée personnelle dans les messages.
 
-## État du dépôt (6 décembre 2026)
+## État du dépôt (archives comparées, 7 décembre 2026)
 
 | Élément | Où | État |
 |---|---|---|
-| capteurs, decision, telegram, reseau, diagramme activités | `main` | Code présent ; tests à cocher |
-| stockage + test + 2 diagrammes + rapport 02 (partiel) | `feat/stockage-lina` | Prêt, **pas encore fusionné** |
+| capteurs, decision, telegram, reseau, diagramme activités | `main` | Code et diagrammes présents ; rapports et protocole Feriel disponibles ; validation par Ons |
+| stockage + test + 2 diagrammes + rapport 02 (partiel) | `main` et `feat/stockage-lina` | Contenu identique dans les archives |
 | energie + `firmware.ino` + rapport 04 + diagramme états | `feat/energie-ons` | Prêt, **pas encore fusionné** |
-| dashboard (page HTML) | `feat/dashboard-historique-ranim` | Fait (historique + réglages), pas fusionné. L'autre branche (`ranime-dashboard`) est une version plus ancienne, à abandonner |
-| **`mqtt_dashboard.cpp`** | nulle part | **Manquant : `firmware.ino` ne peut pas se lier sans lui** |
+| dashboard (page HTML) | `main` et `feat/dashboard-historique-ranim` | HTML identique ; `ranime-dashboard` contient une ancienne version |
+| **`mqtt_dashboard.cpp`** | Absent des cinq archives | **Manquant : `firmware.ino` ne peut pas se lier sans lui** |
 
 À corriger : le dashboard utilise `TOPIC_BASE = ".../ranimtest"` alors que `config.h` définit `".../equipeX"`.
 Choisir UN identifiant d'équipe unique et l'écrire aux deux endroits.
@@ -100,11 +99,11 @@ Choisir UN identifiant d'équipe unique et l'écrire aux deux endroits.
 ## Avancement
 
 - [x] capteurs / décision / Telegram / réseau (Feriel) : code dans `main`
-- [x] Flash : réglages + historique (Lina) : branche prête
+- [x] Flash : réglages + historique (Lina) : présent dans main
 - [ ] MQTT : firmware `mqtt_dashboard.cpp` (Ranim) ; dashboard HTML fait
 - [x] Deep sleep + assemblage (Ons) : branche prête
 - [ ] Mode simulation du sommeil (Ons)
-- [ ] Fusion des branches dans `main`, puis tests ensemble dans Wokwi + captures
+- [ ] Intégration des fichiers encore manquants (Ons et Ranim), puis tests et captures par Ons
 - [ ] Mesure de consommation sur carte réelle
 - [ ] ESP-IDF sur carte réelle (C)
 - [ ] Compte rendu
