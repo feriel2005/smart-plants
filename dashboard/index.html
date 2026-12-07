@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Espace plantes connecté</title>
+<style>
+  :root { --ok:#2e9e5b; --bad:#d64545; --idle:#8a94a0; --bg:#f4f7f5; --card:#fff; --txt:#1f2a24; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--txt); }
+  header { padding:16px; background:#1f4d36; color:#fff; }
+  header h1 { margin:0; font-size:1.25rem; }
+  #connexion { font-size:.85rem; opacity:.9; margin-top:4px; }
+  main { max-width:900px; margin:0 auto; padding:16px; }
+  .cartes { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+  .carte { background:var(--card); border-radius:12px; padding:16px; border-top:6px solid var(--idle); box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .carte.ok  { border-top-color:var(--ok); }
+  .carte.bad { border-top-color:var(--bad); }
+  .carte h2 { margin:0 0 8px; font-size:.95rem; color:#555; font-weight:600; }
+  .valeur { font-size:2rem; font-weight:700; }
+  .zone { font-size:.8rem; color:#777; margin-top:4px; }
+  #etat { margin-top:16px; padding:16px; border-radius:12px; background:var(--card); border-left:6px solid var(--idle); }
+  #etat.ok  { border-left-color:var(--ok); }
+  #etat.bad { border-left-color:var(--bad); }
+  #maj { font-size:.8rem; color:#777; margin-top:8px; }
+  .historique { margin-top:16px; background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,.08); overflow-x:auto; }
+  .historique h2 { margin:0 0 8px; font-size:1rem; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #e5e9e6; white-space:nowrap; }
+  th { color:#555; font-weight:600; }
+  tr.alerte td { background:#fdecec; }
+  #vide { color:#777; font-size:.9rem; }
+  .reglages { margin-top:16px; background:var(--card); border-radius:12px; padding:16px; box-shadow:0 1px 4px rgba(0,0,0,.08); }
+  .reglages h2 { margin:0 0 4px; font-size:1rem; }
+  .reglages .aide { margin:0 0 12px; font-size:.85rem; color:#666; }
+  .grille { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .grille label { display:flex; flex-direction:column; font-size:.85rem; color:#444; gap:4px; }
+  .grille input { padding:8px; border:1px solid #c8d0ca; border-radius:8px; font-size:1rem; }
+  .reglages button { margin-top:14px; padding:10px 18px; border:0; border-radius:8px; background:#1f4d36; color:#fff; font-size:1rem; cursor:pointer; }
+  .reglages button:disabled { background:#9aa7a0; cursor:not-allowed; }
+  #msg-reglages { margin-top:10px; font-size:.9rem; min-height:1.2em; }
+  #msg-reglages.err { color:var(--bad); }
+  #msg-reglages.ok  { color:var(--ok); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌿 Espace plantes connecté</h1>
+  <div id="connexion">Connexion…</div>
+</header>
+
+<main>
+  <div class="cartes">
+    <div class="carte" id="carte-t"><h2>Température</h2><div class="valeur" id="v-t">--</div><div class="zone" id="z-t"></div></div>
+    <div class="carte" id="carte-h"><h2>Humidité</h2><div class="valeur" id="v-h">--</div><div class="zone" id="z-h"></div></div>
+    <div class="carte" id="carte-air"><h2>Qualité de l'air</h2><div class="valeur" id="v-air">--</div><div class="zone" id="z-air"></div></div>
+  </div>
+
+  <div id="etat"><strong id="etat-txt">En attente de données…</strong><div id="maj"></div></div>
+
+  <section class="historique">
+    <h2>Dernières mesures (20 max)</h2>
+    <p id="vide">En attente de l'historique…</p>
+    <table id="table-histo" hidden>
+      <thead><tr><th>Date</th><th>Temp. (°C)</th><th>Hum. (%)</th><th>Air</th><th>État</th></tr></thead>
+      <tbody id="corps-histo"></tbody>
+    </table>
+  </section>
+
+  <section class="reglages">
+    <h2>Réglages</h2>
+    <p class="aide">Les nouveaux réglages sont pris en compte au prochain réveil de l'ESP32.</p>
+    <form id="form-reglages" novalidate>
+      <div class="grille">
+        <label>Température min (°C)  <input type="number" id="f-tMin"       step="0.5"></label>
+        <label>Température max (°C)  <input type="number" id="f-tMax"       step="0.5"></label>
+        <label>Humidité min (%)      <input type="number" id="f-hMin"       step="1"></label>
+        <label>Humidité max (%)      <input type="number" id="f-hMax"       step="1"></label>
+        <label>Air max (0 à 100)     <input type="number" id="f-airMax"     step="1"></label>
+        <label>Durée avant alerte (min) <input type="number" id="f-dureeMin"   step="1"></label>
+        <label>Période de mesure (min)  <input type="number" id="f-periodeMin" step="1"></label>
+      </div>
+      <button type="submit" id="btn-reglages" disabled>Envoyer les réglages</button>
+      <div id="msg-reglages"></div>
+    </form>
+  </section>
+</main>
+
+<!-- Librairie MQTT pour navigateur (WebSocket) -->
+<script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
+<script>
+// ---- Réglages à adapter (doivent être les mêmes que dans config.h / secrets.h) ----
+const BROKER_WS  = "ws://broker.emqx.io:8083/mqtt";
+const TOPIC_BASE = "insat/rt3/plantes/ranimtest";   // à remplacer par le préfixe de l'équipe
+
+// Zone par défaut (même valeurs que la structure Zone de types.h), remplacée par /reglages si reçu
+let zone = { tMin:18, tMax:28, hMin:40, hMax:70, airMax:60 };
+
+const $ = id => document.getElementById(id);
+
+function colorer(id, horsZone) {
+  $(id).className = "carte " + (horsZone ? "bad" : "ok");
+}
+
+function afficherZone() {
+  $("z-t").textContent   = `Zone idéale : ${zone.tMin} à ${zone.tMax} °C`;
+  $("z-h").textContent   = `Zone idéale : ${zone.hMin} à ${zone.hMax} %`;
+  $("z-air").textContent = `Acceptable : ≤ ${zone.airMax}`;
+}
+afficherZone();
+
+// Affiche une valeur ; si elle manque ou n'est pas un nombre : "--" et carte grise (jamais verte)
+function afficherValeur(idCarte, idValeur, valeur, unite, decimales, estHorsZone) {
+  const n = (valeur === null || valeur === undefined || valeur === "") ? NaN : Number(valeur);
+  if (!Number.isFinite(n)) {
+    $(idValeur).textContent = "--";
+    $(idCarte).className = "carte";
+    return;
+  }
+  $(idValeur).textContent = n.toFixed(decimales) + unite;
+  colorer(idCarte, estHorsZone(n));
+}
+
+function afficherMesure(m) {
+  afficherValeur("carte-t",   "v-t",   m.t,   " °C", 1, n => n < zone.tMin || n > zone.tMax);
+  afficherValeur("carte-h",   "v-h",   m.h,   " %",  1, n => n < zone.hMin || n > zone.hMax);
+  afficherValeur("carte-air", "v-air", m.air, "",    0, n => n > zone.airMax);
+  if (m.ts > 0) $("maj").textContent = "Dernière mesure : " + new Date(m.ts * 1000).toLocaleString("fr-FR");
+  else          $("maj").textContent = "Dernière mesure : heure inconnue";
+  if (m.etat) afficherEtat(m.etat);
+}
+
+function afficherEtat(etat) {
+  const alerte = (etat === "ALERTE");
+  $("etat").className = alerte ? "bad" : "ok";
+  $("etat-txt").textContent = alerte ? "⚠️ Alerte : une mesure est hors de la zone idéale"
+                                     : "✅ Tout est dans la zone idéale";
+}
+
+// ---- Historique : tableau JSON, la ligne la plus récente en premier (CONVENTIONS.md §4) ----
+const HISTORIQUE_MAX = 20;
+
+function cellule(texte) {
+  const td = document.createElement("td");
+  td.textContent = texte;
+  return td;
+}
+function nombre(v, decimales) {
+  const n = (v === null || v === undefined || v === "") ? NaN : Number(v);
+  return Number.isFinite(n) ? n.toFixed(decimales) : "--";
+}
+
+function afficherHistorique(lignes) {
+  if (!Array.isArray(lignes) || lignes.length === 0) {
+    $("table-histo").hidden = true;
+    $("vide").hidden = false;
+    $("vide").textContent = "Aucune mesure enregistrée pour le moment.";
+    return;
+  }
+  const corps = $("corps-histo");
+  corps.replaceChildren();
+  lignes.slice(0, HISTORIQUE_MAX).forEach(l => {
+    const tr = document.createElement("tr");
+    const alerte = (l.etat === "ALERTE") || (l.alerte === true);
+    if (alerte) tr.className = "alerte";
+    tr.append(
+      cellule(l.ts > 0 ? new Date(l.ts * 1000).toLocaleString("fr-FR") : "heure inconnue"),
+      cellule(nombre(l.t, 1)),
+      cellule(nombre(l.h, 1)),
+      cellule(nombre(l.air, 0)),
+      cellule(alerte ? "ALERTE" : "OK")
+    );
+    corps.append(tr);
+  });
+  $("vide").hidden = true;
+  $("table-histo").hidden = false;
+}
+
+// ---- Formulaire de réglages : publié en retained sur /reglages (CONVENTIONS.md §4) ----
+const CHAMPS = ["tMin", "tMax", "hMin", "hMax", "airMax", "dureeMin", "periodeMin"];
+// Zone complète affichée dans le formulaire (valeurs par défaut de types.h, puis celles reçues du broker)
+let reglages = { tMin:18, tMax:28, hMin:40, hMax:70, airMax:60, dureeMin:30, periodeMin:15 };
+let formulaireModifie = false;
+
+function remplirFormulaire() {
+  CHAMPS.forEach(c => { $("f-" + c).value = reglages[c]; });
+}
+function message(texte, type) {
+  $("msg-reglages").textContent = texte;
+  $("msg-reglages").className = type || "";
+}
+CHAMPS.forEach(c => $("f-" + c).addEventListener("input", () => { formulaireModifie = true; }));
+remplirFormulaire();
+
+// Retourne un message d'erreur, ou "" si les valeurs sont correctes
+function verifier(v) {
+  for (const c of CHAMPS) if (!Number.isFinite(v[c])) return "Tous les champs doivent être remplis avec un nombre.";
+  if (v.tMin >= v.tMax)         return "La température min doit être inférieure à la max.";
+  if (v.hMin >= v.hMax)         return "L'humidité min doit être inférieure à la max.";
+  if (v.tMin < -20 || v.tMax > 60) return "Température : valeurs entre -20 et 60 °C.";
+  if (v.hMin < 0 || v.hMax > 100)  return "Humidité : valeurs entre 0 et 100 %.";
+  if (v.airMax < 0 || v.airMax > 100) return "Air : valeur entre 0 et 100.";
+  if (!Number.isInteger(v.dureeMin) || v.dureeMin < 1 || v.dureeMin > 1440)   return "Durée avant alerte : entier entre 1 et 1440 minutes.";
+  if (!Number.isInteger(v.periodeMin) || v.periodeMin < 1 || v.periodeMin > 1440) return "Période de mesure : entier entre 1 et 1440 minutes.";
+  return "";
+}
+
+$("form-reglages").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = {};
+  CHAMPS.forEach(c => { const t = $("f-" + c).value.trim(); v[c] = t === "" ? NaN : Number(t); });
+  const erreur = verifier(v);
+  if (erreur) { message(erreur, "err"); return; }
+  if (!client.connected) { message("Pas de connexion au broker : réessaie dans un instant.", "err"); return; }
+  client.publish(TOPIC_BASE + "/reglages", JSON.stringify(v), { retain: true, qos: 1 }, err => {
+    if (err) { message("Échec de l'envoi : " + err.message, "err"); return; }
+    formulaireModifie = false;
+    message("Réglages envoyés ✔ (pris en compte au prochain réveil de l'ESP32)", "ok");
+  });
+});
+
+// ---- Connexion MQTT ----
+const client = mqtt.connect(BROKER_WS, { clientId: "dashboard-" + Math.random().toString(16).slice(2, 8) });
+
+client.on("connect", () => {
+  $("connexion").textContent = "Connecté au broker ✔";
+  $("btn-reglages").disabled = false;
+  client.subscribe([TOPIC_BASE + "/mesure", TOPIC_BASE + "/etat", TOPIC_BASE + "/reglages", TOPIC_BASE + "/historique"]);
+});
+client.on("reconnect", () => $("connexion").textContent = "Reconnexion…");
+client.on("close",     () => { $("connexion").textContent = "Déconnecté ✖"; $("btn-reglages").disabled = true; });
+client.on("error",     e  => $("connexion").textContent = "Erreur : " + e.message);
+
+client.on("message", (topic, payload) => {
+  const texte = payload.toString();
+  try {
+    if (topic.endsWith("/mesure")) {
+      afficherMesure(JSON.parse(texte));
+    } else if (topic.endsWith("/etat")) {
+      afficherEtat(texte.replace(/"/g, "").trim());
+    } else if (topic.endsWith("/historique")) {
+      afficherHistorique(JSON.parse(texte));
+    } else if (topic.endsWith("/reglages")) {
+      const recu = JSON.parse(texte);
+      zone = Object.assign(zone, recu);
+      afficherZone();
+      reglages = Object.assign(reglages, recu);
+      if (!formulaireModifie) remplirFormulaire();   // ne pas écraser ce que l'utilisatrice est en train de taper
+    }
+  } catch (e) {
+    console.warn("Message ignoré (JSON invalide) sur", topic, texte);
+  }
+});
+</script>
+</body>
+</html>
