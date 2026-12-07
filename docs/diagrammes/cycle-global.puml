@@ -7,27 +7,37 @@ start
 |Flash (Lina : stockage)|
 :chargerZone()\nréglages ou valeurs par défaut;
 |Réseau (Feriel : reseau)|
-:connecterWiFi() une seule fois;
-:maintenant() via NTP\n(ts = 0 si indisponible);
-|MQTT (Ranim : mqtt_dashboard)|
-if (mqttRecevoirReglages(zone) ?) then (nouveaux réglages)
-  |Flash (Lina : stockage)|
-  :sauverZone(zone);
-else (rien de neuf)
+:connecterWiFi() une seule fois\n(max ~15 s);
+if (Wi-Fi OK ?) then (oui)
+  |MQTT (Ranim : mqtt_dashboard)|
+  if (mqttRecevoirReglages(zone) ?) then (nouveaux réglages)
+    |Flash (Lina : stockage)|
+    :sauverZone(zone);
+  else (rien de neuf)
+  endif
+else (non : mode hors ligne)
 endif
 |Capteurs (Feriel)|
 :lireCapteurs()\nDHT22 + capteur d'air;
-|Décision (Feriel)|
-:traiterMesure(mesure, zone)\ncumul hors zone, hystérésis;
-if (cumul >= X minutes ?) then (oui)
-  :envoyerTelegram(conseil);
+if (mesure valide ?) then (oui)
+  |Décision (Feriel)|
+  :traiterMesure(mesure, zone)\ncumul hors zone, hystérésis;
+  if (cumul >= X minutes\net alerte pas encore envoyée ?) then (oui)
+    :envoyerTelegram(conseil);
+  endif
+  |Réseau (Feriel : reseau)|
+  :ts = maintenant() via NTP\n(0 si hors ligne);
+  |Flash (Lina : stockage)|
+  :ajouterHistorique(enregistrement);
+  if (Wi-Fi OK ?) then (oui)
+    :lireHistorique(tab, 20);
+    |MQTT (Ranim : mqtt_dashboard)|
+    :mqttPublierMesure(e, horsZone)\n+ TOPIC_ETAT (retained);
+    :mqttPublierHistorique(tab, n)\n(retained);
+  else (non)
+  endif
+else (non)
 endif
-|Flash (Lina : stockage)|
-:ajouterHistorique(enregistrement);
-:lireHistorique(tab, 20);
-|MQTT (Ranim : mqtt_dashboard)|
-:mqttPublierMesure(e, horsZone)\n+ TOPIC_ETAT (retained);
-:mqttPublierHistorique(tab, n)\n(retained);
 |Énergie (Ons : energie)|
 :dormir(zone.periodeMin);
 note right
