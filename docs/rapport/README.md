@@ -5,13 +5,13 @@ Barème du compte rendu (30 % de la note, sur 20) : voir la colonne « Points »
 
 | Ordre | Fichier | Responsable | Contenu | Points |
 |---|---|---|---|---|
-| 1 | `01 besoins public cible` | Feriel | Besoins et public cible | 3,5 |
+| 1 | `01-besoins-public-cible-feriel.md` | Feriel | Besoins et public cible | 3,5 |
 | 2 | `03-presentation-ranim.md` _(à créer)_ | Ranim | Présentation du Smart Device : tâches, architecture matérielle, communication sans fil | 3,5 |
 | 3 | `02-modelisation-lina.md` | Lina | Modélisation : tous les diagrammes + diagramme global du cycle | 5 |
 | 4 | `04-consommation-tests-ons.md` _(branche `feat/energie-ons`)_ | Ons | Optimisation de la consommation + tests et captures | 3 |
 | 5 | `07-modele-ia-lina.md` | Lina | Modèle IA et détection (YOLO nano), partie théorique | 2 |
 | 6 | `06-esp-idf-lina.md` | Lina | ESP-IDF : extension VS Code, création de projet, CMake | 3 |
-| Annexe | `05 simulation wokwi` | Feriel | Simulation Wokwi : principe et limites | (soutient tous les chapitres) |
+| Annexe | `05-simulation-wokwi-feriel.md` | Feriel | Simulation Wokwi : principe et limites | (soutient tous les chapitres) |
 
 Les numéros des fichiers suivent l'ordre de création, pas l'ordre du compte rendu.
 
@@ -24,7 +24,7 @@ Les numéros des fichiers suivent l'ordre de création, pas l'ordre du compte re
 
 ## À faire pour l'assemblage
 
-- [ ] Renommer `01 besoins public cible` en `01-besoins-public-cible-feriel.md` et `05 simulation wokwi` en `05-simulation-wokwi-feriel.md` (Feriel)
+- [x] Noms de fichiers Feriel conformes ; protocole T2 à T9 dans `docs/tests/feriel/README.md`.
 - [ ] Rédiger `03-presentation-ranim.md` (Ranim)
 - [ ] Ajouter les séquences « changer un réglage » et « alerte » dans `docs/diagrammes/` (Ranim), puis les sections 4 et 5 de la modélisation
 - [ ] Fusionner `feat/energie-ons` (chapitre consommation)
